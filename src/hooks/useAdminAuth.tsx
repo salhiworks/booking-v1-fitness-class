@@ -101,20 +101,24 @@ export function AdminAuthProvider({ children }: { children: ReactNode }) {
 
   // Listen for auth changes. Do NOT manually clear storage or sign out on errors.
   useEffect(() => {
-    const { data: sub } = supabase.auth.onAuthStateChange(async (event, s) => {
-      setSession(s ?? null);
-      setUser(s?.user ?? null);
-      if (event === "SIGNED_OUT") {
-        setIsAdmin(false);
-        setAuthError(null);
-        return;
-      }
-      if (event === "SIGNED_IN" || event === "TOKEN_REFRESHED") {
-        if (s) await verifyAdmin(s);
-      }
-      if (event === "USER_UPDATED" && s) {
-        await verifyAdmin(s);
-      }
+    const { data: sub } = supabase.auth.onAuthStateChange((event, s) => {
+      // Supabase: never await another Supabase call inside this callback (it can
+      // deadlock the client, e.g. "Verifying access" forever). Run it right after.
+      setTimeout(async () => {
+        setSession(s ?? null);
+        setUser(s?.user ?? null);
+        if (event === "SIGNED_OUT") {
+          setIsAdmin(false);
+          setAuthError(null);
+          return;
+        }
+        if (event === "SIGNED_IN" || event === "TOKEN_REFRESHED") {
+          if (s) await verifyAdmin(s);
+        }
+        if (event === "USER_UPDATED" && s) {
+          await verifyAdmin(s);
+        }
+      }, 0);
     });
     return () => {
       sub.subscription.unsubscribe();
