@@ -97,7 +97,12 @@ export default function AppointmentsPage() {
       setAppointments((prev) =>
         prev.map((x) => (x.id === a.id ? { ...x, status: previous } : x))
       );
-      alert(`Failed to update: ${error.message}`);
+      setActive((cur) => (cur?.id === a.id ? { ...cur, status: previous } : cur));
+      alert(
+        error.code === "23P01"
+          ? "This time overlaps another booking."
+          : `Failed to update: ${error.message}`
+      );
     }
     setUpdating(false);
   }

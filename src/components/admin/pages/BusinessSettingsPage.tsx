@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import {
   Building2,
   Clock,
+  Globe,
   Loader2,
   Mail,
   MapPin,
@@ -22,6 +23,7 @@ type Form = {
   business_address: string;
   slot_interval_minutes: string;
   booking_notice_hours: string;
+  time_zone: string;
 };
 
 const emptyForm: Form = {
@@ -31,6 +33,7 @@ const emptyForm: Form = {
   business_address: "",
   slot_interval_minutes: "30",
   booking_notice_hours: "2",
+  time_zone: "",
 };
 
 export default function BusinessSettingsPage() {
@@ -56,6 +59,7 @@ export default function BusinessSettingsPage() {
           business_address: data.business_address ?? "",
           slot_interval_minutes: String(data.slot_interval_minutes ?? 30),
           booking_notice_hours: String(data.booking_notice_hours ?? 2),
+          time_zone: data.time_zone ?? "",
         });
       }
       setLoading(false);
@@ -72,6 +76,7 @@ export default function BusinessSettingsPage() {
       business_address: form.business_address.trim(),
       slot_interval_minutes: parseInt(form.slot_interval_minutes, 10) || 30,
       booking_notice_hours: parseInt(form.booking_notice_hours, 10) || 0,
+      time_zone: form.time_zone.trim() || "America/New_York",
     };
     let err;
     if (settings) {
@@ -193,6 +198,18 @@ export default function BusinessSettingsPage() {
               }
               placeholder="2"
             />
+            <div>
+              <Input
+                label="Time Zone"
+                icon={Globe}
+                value={form.time_zone}
+                onChange={(v) => setForm({ ...form, time_zone: v })}
+                placeholder="America/New_York"
+              />
+              <p className="mt-1.5 text-xs text-ink-500">
+                IANA time zone, e.g. America/New_York
+              </p>
+            </div>
           </div>
 
           <div className="mt-6 rounded-2xl border border-ink-100 bg-ink-50/50 p-4 text-xs text-ink-600">

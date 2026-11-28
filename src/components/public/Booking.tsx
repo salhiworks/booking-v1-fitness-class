@@ -27,8 +27,8 @@ import {
   WEEKDAYS,
 } from "../../lib/availability";
 import { formatCurrency, formatDuration } from "../../lib/format";
+import { businessNow } from "../../lib/businessTime";
 import type {
-  Appointment,
   BlockedDate,
   BusinessHour,
   BusinessSettings,
@@ -61,12 +61,11 @@ export default function Booking({ services, settings }: Props) {
   // Availability data
   const [hours, setHours] = useState<BusinessHour[]>([]);
   const [blocked, setBlocked] = useState<BlockedDate[]>([]);
-  const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [loadingAvail, setLoadingAvail] = useState(false);
 
   // Calendar month being viewed
   const [viewMonth, setViewMonth] = useState<Date>(() => {
-    const d = new Date();
+    const d = businessNow(settings?.time_zone);
     return new Date(d.getFullYear(), d.getMonth(), 1);
   });
 
@@ -93,22 +92,8 @@ export default function Booking({ services, settings }: Props) {
     };
   }, [selectedService]);
 
-  // Load appointments for the selected date
-  useEffect(() => {
-    if (!selectedDate) return;
-    let active = true;
-    (async () => {
-      const dateISO = formatDateISO(selectedDate);
-      const { data } = await supabase
-        .from("appointments")
-        .select("*")
-        .eq("appointment_date", dateISO);
-      if (active && data) setAppointments(data as Appointment[]);
-    })();
-    return () => {
-      active = false;
-    };
-  }, [selectedDate]);
+  // Group classes: several students may request the same class, so existing
+  // requests never remove a class time. Visitors cannot read bookings at all.
 
   const slots = useMemo<TimeSlot[]>(() => {
     if (!selectedService || !selectedDate) return [];
@@ -118,9 +103,9 @@ export default function Booking({ services, settings }: Props) {
       hours,
       settings,
       blocked,
-      appointments,
+      now: businessNow(settings?.time_zone),
     });
-  }, [selectedService, selectedDate, hours, settings, blocked, appointments]);
+  }, [selectedService, selectedDate, hours, settings, blocked]);
 
   // ---- handlers ----
   function pickService(s: Service) {
@@ -164,7 +149,15 @@ export default function Booking({ services, settings }: Props) {
       // IMPORTANT: insert only — do NOT chain .select() (public can insert but not read).
       const { error } = await supabase.from("appointments").insert(payload);
       if (error) {
-        setSubmitError(error.message);
+        if (error.code === "23P01") {
+          setSubmitError(
+            error.message || "That time was just booked. Please choose another time."
+          );
+          setSelectedSlot(null);
+          setStep(2);
+          return;
+        }
+        setSubmitError(error.message || "Something went wrong. Please try again.");
         return;
       }
       setStep(4);
@@ -211,8 +204,8 @@ export default function Booking({ services, settings }: Props) {
               Reserve your fitness class
             </h2>
             <p className="mt-3 max-w-xl text-base leading-relaxed text-white/65">
-              Pick a class, choose a time that works, and we&apos;ll save your
-              spot. Confirmation comes to your inbox.
+              Pick a class, choose a time that works, and request your spot.
+              Confirmation comes to your inbox.
             </p>
           </div>
           <Stepper step={step} />
@@ -241,7 +234,12 @@ export default function Booking({ services, settings }: Props) {
                 pickSlot={pickSlot}
                 loading={loadingAvail}
                 onBack={() => setStep(1)}
-                onContinue={() => setStep(3)}
+                onContinue={() => {
+                  setSubmitError(null);
+                  setStep(3);
+                }}
+                timeZone={settings?.time_zone}
+                notice={submitError}
               />
             )}
             {step === 3 && selectedService && selectedSlot && (
@@ -280,7 +278,7 @@ function Stepper({ step }: { step: Step }) {
     { n: 1, label: "Choose class" },
     { n: 2, label: "Pick a time" },
     { n: 3, label: "Your details" },
-    { n: 4, label: "Confirmed" },
+    { n: 4, label: "Requested" },
   ];
   return (
     <ol className="flex flex-wrap gap-2">
@@ -417,6 +415,8 @@ function Step2(props: {
   loading: boolean;
   onBack: () => void;
   onContinue: () => void;
+  timeZone?: string;
+  notice?: string | null;
 }) {
   const {
     service,
@@ -432,9 +432,11 @@ function Step2(props: {
     loading,
     onBack,
     onContinue,
+    timeZone,
+    notice,
   } = props;
 
-  const today = new Date();
+  const today = businessNow(timeZone);
   today.setHours(0, 0, 0, 0);
 
   function shiftMonth(delta: number) {
@@ -557,6 +559,11 @@ function Step2(props: {
         </div>
 
         <div className="mt-5 flex-1">
+          {notice && (
+            <div className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+              {notice}
+            </div>
+          )}
           {!selectedDate ? (
             <EmptyState
               title="Pick a date"
@@ -567,7 +574,7 @@ function Step2(props: {
           ) : slots.length === 0 ? (
             <EmptyState
               title="No times on this date"
-              body="That date is fully booked or outside our studio hours. Try another day."
+              body="That date has no open class times or is outside our studio hours. Try another day."
             />
           ) : (
             <div>
@@ -855,7 +862,7 @@ function Step4({
           <CheckCircle2 size={24} />
         </span>
         <h3 className="mt-6 font-display text-3xl font-semibold tracking-tight">
-          You&apos;re booked in.
+          Request received.
         </h3>
         <p className="mt-2 text-white/70">
           Thanks, {form.full_name.split(" ")[0]}. We&apos;ve received your

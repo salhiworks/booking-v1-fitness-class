@@ -1,6 +1,5 @@
 import { format } from "date-fns";
 import type {
-  Appointment,
   BlockedDate,
   BusinessHour,
   BusinessSettings,
@@ -32,8 +31,10 @@ export function formatTimeLabel(d: Date): string {
 
 /**
  * Generate available time slots for a particular date, service, business hours,
- * settings, blocked dates, and existing appointments. Returns empty list when
- * unavailable (blocked, closed, etc).
+ * settings and blocked dates. Returns empty list when unavailable (blocked,
+ * closed, etc). Group classes: several students may request the same class,
+ * so existing requests never remove a class time (the database checks each one).
+ * `now` is the business wall clock (see businessTime.ts).
  */
 export function generateTimeSlots(args: {
   date: Date;
@@ -41,9 +42,9 @@ export function generateTimeSlots(args: {
   hours: BusinessHour[];
   settings: BusinessSettings | null;
   blocked: BlockedDate[];
-  appointments: Appointment[];
+  now: Date;
 }): TimeSlot[] {
-  const { date, service, hours, settings, blocked, appointments } = args;
+  const { date, service, hours, settings, blocked, now } = args;
   if (!service) return [];
 
   const dateISO = formatDateISO(date);
@@ -63,20 +64,10 @@ export function generateTimeSlots(args: {
   const noticeHours = settings?.booking_notice_hours ?? 2;
   const duration = service.duration_minutes;
 
-  const earliest = new Date(Date.now() + noticeHours * 60 * 60 * 1000);
+  const earliest = new Date(now.getTime() + noticeHours * 60 * 60 * 1000);
 
   const intervalMs = slotInterval * 60 * 1000;
   const durationMs = duration * 60 * 1000;
-
-  const activeAppts = appointments.filter(
-    (a) => a.appointment_date === dateISO && a.status !== "cancelled"
-  );
-  const apptRanges = activeAppts.map((a) => {
-    return {
-      start: combineDateAndTime(a.appointment_date, a.start_time),
-      end: combineDateAndTime(a.appointment_date, a.end_time),
-    };
-  });
 
   const out: TimeSlot[] = [];
   for (
@@ -88,11 +79,6 @@ export function generateTimeSlots(args: {
     const end = new Date(t + durationMs);
 
     if (start < earliest) continue;
-
-    const overlaps = apptRanges.some(
-      (r) => start < r.end && end > r.start
-    );
-    if (overlaps) continue;
 
     out.push({
       start,
