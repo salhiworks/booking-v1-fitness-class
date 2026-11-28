@@ -10,22 +10,29 @@ import {
 } from "lucide-react";
 import { format } from "date-fns";
 import { supabase } from "../../../lib/supabase";
-import type { Appointment, Service } from "../../../lib/types";
+import type {
+  Appointment,
+  BusinessSettings,
+  Service,
+} from "../../../lib/types";
 import PageHeader from "../ui/PageHeader";
 import StatusBadge from "../ui/StatusBadge";
 import { Link } from "react-router-dom";
 import { combineDateAndTime } from "../../../lib/availability";
+import { businessNow, resolveTimeZone } from "../../../lib/businessTime";
 
 export default function Overview() {
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [services, setServices] = useState<Service[]>([]);
   const [loading, setLoading] = useState(true);
+  // Business time zone for "upcoming"; null = use the device clock.
+  const [zone, setZone] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
     (async () => {
       try {
-        const [aRes, sRes] = await Promise.all([
+        const [aRes, sRes, bRes] = await Promise.all([
           supabase
             .from("appointments")
             .select("*")
@@ -33,8 +40,11 @@ export default function Overview() {
             .order("start_time", { ascending: false })
             .limit(200),
           supabase.from("services").select("*"),
+          supabase.from("business_settings").select("*").limit(1).maybeSingle(),
         ]);
         if (!active) return;
+        if (!bRes.error)
+          setZone(resolveTimeZone(bRes.data as BusinessSettings | null));
         if (aRes.data) setAppointments(aRes.data as Appointment[]);
         if (sRes.data) setServices(sRes.data as Service[]);
       } finally {
@@ -47,7 +57,7 @@ export default function Overview() {
   }, []);
 
   const stats = useMemo(() => {
-    const now = new Date();
+    const now = zone ? businessNow(zone) : new Date();
     const upcoming = appointments
       .filter(
         (a) =>
@@ -68,7 +78,7 @@ export default function Overview() {
       activeServices: services.filter((s) => s.is_active).length,
       upcoming,
     };
-  }, [appointments, services]);
+  }, [appointments, services, zone]);
 
   const recent = useMemo(
     () =>

@@ -15,6 +15,7 @@ import {
 import { supabase } from "../../../lib/supabase";
 import type { BusinessSettings } from "../../../lib/types";
 import PageHeader from "../ui/PageHeader";
+import { DEFAULT_TIME_ZONE, timeZoneOptions } from "../../../lib/businessTime";
 
 type Form = {
   business_name: string;
@@ -33,7 +34,7 @@ const emptyForm: Form = {
   business_address: "",
   slot_interval_minutes: "30",
   booking_notice_hours: "2",
-  time_zone: "",
+  time_zone: DEFAULT_TIME_ZONE,
 };
 
 export default function BusinessSettingsPage() {
@@ -59,7 +60,7 @@ export default function BusinessSettingsPage() {
           business_address: data.business_address ?? "",
           slot_interval_minutes: String(data.slot_interval_minutes ?? 30),
           booking_notice_hours: String(data.booking_notice_hours ?? 2),
-          time_zone: data.time_zone ?? "",
+          time_zone: data.time_zone ?? DEFAULT_TIME_ZONE,
         });
       }
       setLoading(false);
@@ -76,7 +77,7 @@ export default function BusinessSettingsPage() {
       business_address: form.business_address.trim(),
       slot_interval_minutes: parseInt(form.slot_interval_minutes, 10) || 30,
       booking_notice_hours: parseInt(form.booking_notice_hours, 10) || 0,
-      time_zone: form.time_zone.trim() || "America/New_York",
+      time_zone: form.time_zone.trim() || DEFAULT_TIME_ZONE,
     };
     let err;
     if (settings) {
@@ -199,15 +200,28 @@ export default function BusinessSettingsPage() {
               placeholder="2"
             />
             <div>
-              <Input
-                label="Time Zone"
-                icon={Globe}
-                value={form.time_zone}
-                onChange={(v) => setForm({ ...form, time_zone: v })}
-                placeholder="America/New_York"
-              />
+              <label className="label">Time Zone</label>
+              <div className="relative">
+                <Globe
+                  size={14}
+                  className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-400"
+                />
+                <select
+                  className="input pl-9"
+                  value={form.time_zone}
+                  onChange={(e) =>
+                    setForm({ ...form, time_zone: e.target.value })
+                  }
+                >
+                  {timeZoneOptions(form.time_zone).map((tz) => (
+                    <option key={tz} value={tz}>
+                      {tz}
+                    </option>
+                  ))}
+                </select>
+              </div>
               <p className="mt-1.5 text-xs text-ink-500">
-                IANA time zone, e.g. America/New_York
+                Bookings, availability and booking notice use this time zone.
               </p>
             </div>
           </div>

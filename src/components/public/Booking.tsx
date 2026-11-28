@@ -27,7 +27,11 @@ import {
   WEEKDAYS,
 } from "../../lib/availability";
 import { formatCurrency, formatDuration } from "../../lib/format";
-import { businessNow } from "../../lib/businessTime";
+import {
+  businessNow,
+  businessToday,
+  resolveTimeZone,
+} from "../../lib/businessTime";
 import type {
   BlockedDate,
   BusinessHour,
@@ -39,11 +43,24 @@ import type {
 type Props = {
   services: Service[];
   settings: BusinessSettings | null;
+  loadFailed?: boolean;
+  onRetryLoad?: () => void;
 };
+
+type Notice = { title: string; body?: string; onRetry?: () => void };
+
+const LOAD_ERROR = "We couldn't load the available times. Please try again.";
 
 type Step = 1 | 2 | 3 | 4;
 
-export default function Booking({ services, settings }: Props) {
+export default function Booking({
+  services,
+  settings,
+  loadFailed = false,
+  onRetryLoad,
+}: Props) {
+  // The business time zone; null = settings row without a valid time_zone.
+  const zone = resolveTimeZone(settings);
   const [step, setStep] = useState<Step>(1);
   const [selectedService, setSelectedService] = useState<Service | null>(null);
   const [selectedDate, setSelectedDate] = useState<Date | null>(null);
@@ -62,10 +79,12 @@ export default function Booking({ services, settings }: Props) {
   const [hours, setHours] = useState<BusinessHour[]>([]);
   const [blocked, setBlocked] = useState<BlockedDate[]>([]);
   const [loadingAvail, setLoadingAvail] = useState(false);
+  const [availFailed, setAvailFailed] = useState(false);
+  const [availAttempt, setAvailAttempt] = useState(0);
 
   // Calendar month being viewed
   const [viewMonth, setViewMonth] = useState<Date>(() => {
-    const d = businessNow(settings?.time_zone);
+    const d = zone ? businessToday(zone) : new Date();
     return new Date(d.getFullYear(), d.getMonth(), 1);
   });
 
@@ -75,14 +94,18 @@ export default function Booking({ services, settings }: Props) {
     let active = true;
     (async () => {
       setLoadingAvail(true);
+      setAvailFailed(false);
       try {
         const [hoursRes, blockedRes] = await Promise.all([
           supabase.from("business_hours").select("*"),
           supabase.from("blocked_dates").select("*"),
         ]);
         if (!active) return;
+        if (hoursRes.error || blockedRes.error) setAvailFailed(true);
         if (hoursRes.data) setHours(hoursRes.data as BusinessHour[]);
         if (blockedRes.data) setBlocked(blockedRes.data as BlockedDate[]);
+      } catch {
+        if (active) setAvailFailed(true);
       } finally {
         if (active) setLoadingAvail(false);
       }
@@ -90,22 +113,41 @@ export default function Booking({ services, settings }: Props) {
     return () => {
       active = false;
     };
-  }, [selectedService]);
+  }, [selectedService, availAttempt]);
+
+  function retryLoad() {
+    if (loadFailed) onRetryLoad?.();
+    setAvailAttempt((n) => n + 1);
+  }
+
+  // Shown instead of the class times: never "all times free" on an error.
+  const bookingNotice: Notice | null =
+    loadFailed || availFailed
+      ? { title: LOAD_ERROR, onRetry: retryLoad }
+      : !zone
+      ? {
+          title: "Online booking isn't set up yet.",
+          body:
+            settings?.time_zone === undefined
+              ? "Site owner: run the Full Setup SQL from the guide in the Supabase SQL Editor."
+              : "Site owner: choose your business time zone in the dashboard Settings.",
+        }
+      : null;
 
   // Group classes: several students may request the same class, so existing
   // requests never remove a class time. Visitors cannot read bookings at all.
 
   const slots = useMemo<TimeSlot[]>(() => {
-    if (!selectedService || !selectedDate) return [];
+    if (!selectedService || !selectedDate || !zone) return [];
     return generateTimeSlots({
       date: selectedDate,
       service: selectedService,
       hours,
       settings,
       blocked,
-      now: businessNow(settings?.time_zone),
+      now: businessNow(zone),
     });
-  }, [selectedService, selectedDate, hours, settings, blocked]);
+  }, [selectedService, selectedDate, hours, settings, blocked, zone]);
 
   // ---- handlers ----
   function pickService(s: Service) {
@@ -218,6 +260,9 @@ export default function Booking({ services, settings }: Props) {
                 services={services}
                 onPick={pickService}
                 selected={selectedService}
+                loadNotice={
+                  loadFailed ? { title: LOAD_ERROR, onRetry: retryLoad } : null
+                }
               />
             )}
             {step === 2 && selectedService && (
@@ -238,8 +283,9 @@ export default function Booking({ services, settings }: Props) {
                   setSubmitError(null);
                   setStep(3);
                 }}
-                timeZone={settings?.time_zone}
+                timeZone={zone}
                 notice={submitError}
+                bookingNotice={bookingNotice}
               />
             )}
             {step === 3 && selectedService && selectedSlot && (
@@ -322,10 +368,12 @@ function Step1({
   services,
   onPick,
   selected,
+  loadNotice,
 }: {
   services: Service[];
   selected: Service | null;
   onPick: (s: Service) => void;
+  loadNotice: Notice | null;
 }) {
   return (
     <div className="p-6 sm:p-10">
@@ -341,7 +389,11 @@ function Step1({
         booking.
       </p>
 
-      {services.length === 0 ? (
+      {loadNotice ? (
+        <div className="mt-8">
+          <EmptyState {...loadNotice} />
+        </div>
+      ) : services.length === 0 ? (
         <div className="mt-8 rounded-2xl border border-dashed border-ink-200 p-8 text-center text-sm text-ink-500">
           Classes will appear here once the studio publishes them.
         </div>
@@ -415,8 +467,9 @@ function Step2(props: {
   loading: boolean;
   onBack: () => void;
   onContinue: () => void;
-  timeZone?: string;
+  timeZone: string | null;
   notice?: string | null;
+  bookingNotice: Notice | null;
 }) {
   const {
     service,
@@ -434,9 +487,10 @@ function Step2(props: {
     onContinue,
     timeZone,
     notice,
+    bookingNotice,
   } = props;
 
-  const today = businessNow(timeZone);
+  const today = timeZone ? businessToday(timeZone) : new Date();
   today.setHours(0, 0, 0, 0);
 
   function shiftMonth(delta: number) {
@@ -564,7 +618,9 @@ function Step2(props: {
               {notice}
             </div>
           )}
-          {!selectedDate ? (
+          {bookingNotice ? (
+            <EmptyState {...bookingNotice} />
+          ) : !selectedDate ? (
             <EmptyState
               title="Pick a date"
               body="Select an available day on the left to view open class times."
@@ -612,7 +668,7 @@ function Step2(props: {
           </button>
           <button
             type="button"
-            disabled={!selectedSlot}
+            disabled={!selectedSlot || !!bookingNotice}
             onClick={onContinue}
             className="btn-primary disabled:bg-ink-200 disabled:text-ink-400 disabled:shadow-none"
           >
@@ -942,14 +998,19 @@ function ConfirmRow({ label, value }: { label: string; value: string }) {
 // =============================================================
 // Helpers
 // =============================================================
-function EmptyState({ title, body }: { title: string; body: string }) {
+function EmptyState({ title, body, onRetry }: Notice) {
   return (
     <div className="grid h-full place-items-center rounded-2xl border border-dashed border-ink-200 bg-white p-6 text-center">
       <div>
         <p className="font-display text-lg font-semibold text-ink-900">
           {title}
         </p>
-        <p className="mt-1 text-xs text-ink-500">{body}</p>
+        {body && <p className="mt-1 text-xs text-ink-500">{body}</p>}
+        {onRetry && (
+          <button type="button" onClick={onRetry} className="btn-outline mt-4">
+            Try again
+          </button>
+        )}
       </div>
     </div>
   );

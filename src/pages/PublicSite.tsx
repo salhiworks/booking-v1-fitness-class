@@ -12,6 +12,8 @@ export default function PublicSite() {
   const [services, setServices] = useState<Service[]>([]);
   const [settings, setSettings] = useState<BusinessSettings | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     if (!isSupabaseConfigured) {
@@ -21,6 +23,7 @@ export default function PublicSite() {
     let active = true;
 
     (async () => {
+      setLoadFailed(false);
       try {
         const [servicesRes, settingsRes] = await Promise.all([
           supabase
@@ -37,9 +40,12 @@ export default function PublicSite() {
 
         if (!active) return;
 
+        if (servicesRes.error || settingsRes.error) setLoadFailed(true);
         if (servicesRes.data) setServices(servicesRes.data as Service[]);
         if (settingsRes.data)
           setSettings(settingsRes.data as BusinessSettings);
+      } catch {
+        if (active) setLoadFailed(true);
       } finally {
         if (active) setLoading(false);
       }
@@ -48,7 +54,7 @@ export default function PublicSite() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [attempt]);
 
   return (
     <div className="min-h-screen bg-[#f7f7f5] text-ink-900">
@@ -64,7 +70,12 @@ export default function PublicSite() {
         <Hero settings={settings} />
         <ServicesSection services={services} loading={loading} />
         <About settings={settings} />
-        <Booking services={services} settings={settings} />
+        <Booking
+          services={services}
+          settings={settings}
+          loadFailed={loadFailed}
+          onRetryLoad={() => setAttempt((n) => n + 1)}
+        />
       </main>
       <Footer settings={settings} />
     </div>

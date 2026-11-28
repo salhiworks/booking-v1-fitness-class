@@ -14,7 +14,7 @@ function isValidUrl(value: string | undefined): value is string {
   }
 }
 
-export const isSupabaseConfigured = isValidUrl(rawUrl) && !!rawKey && !rawKey.includes("PASTE_YOUR_");
+export const isSupabaseConfigured = isValidUrl(rawUrl) && !!rawKey?.trim() && !rawKey.includes("PASTE_YOUR_");
 
 if (!isSupabaseConfigured) {
   // eslint-disable-next-line no-console
