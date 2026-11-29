@@ -890,7 +890,7 @@ function Summary({ service, slot }: { service: Service; slot: TimeSlot }) {
         <Row label="Price" value={formatCurrency(service.price)} highlight />
       </div>
       <p className="mt-5 text-xs leading-relaxed text-ink-500">
-        You&apos;ll receive a confirmation by email. Need to reschedule? Just
+        Your spot is pending until we confirm it by email. Need to reschedule? Just
         reply to the email and our team will help.
       </p>
     </div>
@@ -969,7 +969,7 @@ function Step4({
         </p>
         <ol className="mt-4 space-y-4 text-sm">
           {[
-            "We'll email a confirmation within the hour.",
+            "We'll confirm your spot by email.",
             "Arrive 5 minutes before class. Bring water and a smile.",
             "We provide all the equipment — just dress to move.",
           ].map((t, i) => (
