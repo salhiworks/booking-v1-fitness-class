@@ -5,7 +5,7 @@ import ServicesSection from "../components/public/ServicesSection";
 import About from "../components/public/About";
 import Booking from "../components/public/Booking";
 import Footer from "../components/public/Footer";
-import { supabase, isSupabaseConfigured } from "../lib/supabase";
+import { supabase, isSupabaseConfigured, isMissingTableError } from "../lib/supabase";
 import type { BusinessSettings, Service } from "../lib/types";
 
 export default function PublicSite() {
@@ -13,6 +13,8 @@ export default function PublicSite() {
   const [settings, setSettings] = useState<BusinessSettings | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
+  // The catalog tables don't exist: a fresh database without the setup SQL.
+  const [catalogMissing, setCatalogMissing] = useState(false);
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
@@ -24,6 +26,7 @@ export default function PublicSite() {
 
     (async () => {
       setLoadFailed(false);
+      setCatalogMissing(false);
       try {
         const [servicesRes, settingsRes] = await Promise.all([
           supabase
@@ -41,6 +44,11 @@ export default function PublicSite() {
         if (!active) return;
 
         if (servicesRes.error || settingsRes.error) setLoadFailed(true);
+        if (
+          isMissingTableError(servicesRes.error) ||
+          isMissingTableError(settingsRes.error)
+        )
+          setCatalogMissing(true);
         if (servicesRes.data) setServices(servicesRes.data as Service[]);
         if (settingsRes.data)
           setSettings(settingsRes.data as BusinessSettings);
@@ -74,6 +82,7 @@ export default function PublicSite() {
           services={services}
           settings={settings}
           loadFailed={loadFailed}
+          catalogMissing={catalogMissing}
           onRetryLoad={() => setAttempt((n) => n + 1)}
         />
       </main>

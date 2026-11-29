@@ -44,6 +44,8 @@ type Props = {
   services: Service[];
   settings: BusinessSettings | null;
   loadFailed?: boolean;
+  // The catalog tables don't exist yet (fresh database, setup SQL not run).
+  catalogMissing?: boolean;
   onRetryLoad?: () => void;
 };
 
@@ -51,12 +53,23 @@ type Notice = { title: string; body?: string; onRetry?: () => void };
 
 const LOAD_ERROR = "We couldn't load the available times. Please try again.";
 
+// Setup messages for the site owner: a fresh database vs an older one.
+const FRESH_DATABASE: Notice = {
+  title: "Online booking isn't set up yet.",
+  body: "Site owner: run the Full Setup SQL from the guide in the Supabase SQL Editor.",
+};
+const OUTDATED_DATABASE: Notice = {
+  title: "Online booking needs a database update.",
+  body: 'Site owner: this database was set up with an earlier version of the guide. Don\'t run the Full Setup SQL again — it can\'t update existing tables. See "Database setup is out of date" in the project README.',
+};
+
 type Step = 1 | 2 | 3 | 4;
 
 export default function Booking({
   services,
   settings,
   loadFailed = false,
+  catalogMissing = false,
   onRetryLoad,
 }: Props) {
   // The business time zone; null = settings row without a valid time_zone.
@@ -122,16 +135,17 @@ export default function Booking({
 
   // Shown instead of the class times: never "all times free" on an error.
   const bookingNotice: Notice | null =
-    loadFailed || availFailed
+    catalogMissing
+      ? FRESH_DATABASE
+      : loadFailed || availFailed
       ? { title: LOAD_ERROR, onRetry: retryLoad }
       : !zone
-      ? {
-          title: "Online booking isn't set up yet.",
-          body:
-            settings?.time_zone === undefined
-              ? "Site owner: run the Full Setup SQL from the guide in the Supabase SQL Editor."
-              : "Site owner: choose your business time zone in the dashboard Settings.",
-        }
+      ? settings?.time_zone === undefined
+        ? OUTDATED_DATABASE
+        : {
+            title: "Online booking isn't set up yet.",
+            body: "Site owner: choose your business time zone in the dashboard Settings.",
+          }
       : null;
 
   // Group classes: several students may request the same class, so existing
@@ -261,7 +275,11 @@ export default function Booking({
                 onPick={pickService}
                 selected={selectedService}
                 loadNotice={
-                  loadFailed ? { title: LOAD_ERROR, onRetry: retryLoad } : null
+                  catalogMissing
+                    ? FRESH_DATABASE
+                    : loadFailed
+                    ? { title: LOAD_ERROR, onRetry: retryLoad }
+                    : null
                 }
               />
             )}
@@ -614,7 +632,7 @@ function Step2(props: {
 
         <div className="mt-5 flex-1">
           {notice && (
-            <div className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+            <div role="alert" className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
               {notice}
             </div>
           )}
@@ -731,6 +749,7 @@ function Step3({
 
         <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Field
+            id="booking-full-name"
             label="Full name"
             icon={User}
             placeholder="Jordan Hayes"
@@ -739,6 +758,7 @@ function Step3({
             autoComplete="name"
           />
           <Field
+            id="booking-email"
             label="Email"
             icon={Mail}
             type="email"
@@ -748,6 +768,7 @@ function Step3({
             autoComplete="email"
           />
           <Field
+            id="booking-phone"
             label="Phone"
             icon={Phone}
             type="tel"
@@ -757,8 +778,9 @@ function Step3({
             autoComplete="tel"
           />
           <div className="sm:col-span-2">
-            <label className="label">Anything we should know (optional)</label>
+            <label htmlFor="booking-notes" className="label">Anything we should know (optional)</label>
             <textarea
+              id="booking-notes"
               className="input min-h-[110px] resize-none"
               placeholder="Injuries to work around, first time at the studio, etc."
               value={form.notes}
@@ -771,7 +793,7 @@ function Step3({
         </div>
 
         {submitError && (
-          <div className="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+          <div role="alert" className="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
             {submitError}
           </div>
         )}
@@ -788,11 +810,11 @@ function Step3({
             {submitting ? (
               <>
                 <Loader2 size={16} className="animate-spin" />
-                Reserving...
+                Sending request...
               </>
             ) : (
               <>
-                Confirm booking
+                Request my spot
                 <ArrowRight size={16} />
               </>
             )}
@@ -808,6 +830,7 @@ function Step3({
 }
 
 function Field({
+  id,
   label,
   icon: Icon,
   type = "text",
@@ -816,6 +839,7 @@ function Field({
   placeholder,
   autoComplete,
 }: {
+  id: string;
   label: string;
   icon: LucideIcon;
   type?: string;
@@ -826,13 +850,14 @@ function Field({
 }) {
   return (
     <div>
-      <label className="label">{label}</label>
+      <label htmlFor={id} className="label">{label}</label>
       <div className="relative">
         <Icon
           size={16}
           className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-400"
         />
         <input
+          id={id}
           type={type}
           required
           className="input pl-10"
@@ -913,7 +938,7 @@ function Step4({
 }) {
   return (
     <div className="grid grid-cols-1 lg:grid-cols-5">
-      <div className="bg-ink-950 p-8 text-white sm:p-12 lg:col-span-2">
+      <div role="status" className="bg-ink-950 p-8 text-white sm:p-12 lg:col-span-2">
         <span className="grid h-12 w-12 place-items-center rounded-2xl bg-lime-300 text-ink-950">
           <CheckCircle2 size={24} />
         </span>

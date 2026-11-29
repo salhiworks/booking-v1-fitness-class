@@ -38,7 +38,7 @@ export default function Footer({ settings }: Props) {
                   key={i}
                   href="#"
                   className="grid h-10 w-10 place-items-center rounded-full border border-white/10 text-white/80 transition hover:bg-white/5 hover:text-white"
-                  aria-label="Social link"
+                  aria-label={["Instagram", "Facebook", "LinkedIn"][i]}
                 >
                   <Icon size={16} />
                 </a>

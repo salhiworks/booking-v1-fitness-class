@@ -27,6 +27,8 @@ type Form = {
   time_zone: string;
 };
 
+const TZ_REMINDER_KEY = "bookingV1:tzReminderDismissed";
+
 const emptyForm: Form = {
   business_name: "",
   business_email: "",
@@ -43,6 +45,26 @@ export default function BusinessSettingsPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [savedAt, setSavedAt] = useState<Date | null>(null);
+  // The saved time zone (no row yet = the default the booking flow uses).
+  const [savedTimeZone, setSavedTimeZone] = useState<string | null>(
+    DEFAULT_TIME_ZONE
+  );
+  const [tzReminderDismissed, setTzReminderDismissed] = useState(() => {
+    try {
+      return localStorage.getItem(TZ_REMINDER_KEY) === "1";
+    } catch {
+      return false;
+    }
+  });
+
+  function dismissTzReminder() {
+    setTzReminderDismissed(true);
+    try {
+      localStorage.setItem(TZ_REMINDER_KEY, "1");
+    } catch {
+      // Storage unavailable: hidden for this visit only.
+    }
+  }
 
   useEffect(() => {
     (async () => {
@@ -62,6 +84,7 @@ export default function BusinessSettingsPage() {
           booking_notice_hours: String(data.booking_notice_hours ?? 2),
           time_zone: data.time_zone ?? DEFAULT_TIME_ZONE,
         });
+        setSavedTimeZone(data.time_zone ?? null);
       }
       setLoading(false);
     })();
@@ -103,6 +126,7 @@ export default function BusinessSettingsPage() {
       alert(err.message);
       return;
     }
+    setSavedTimeZone(payload.time_zone);
     setSavedAt(new Date());
   }
 
@@ -223,6 +247,20 @@ export default function BusinessSettingsPage() {
               <p className="mt-1.5 text-xs text-ink-500">
                 Bookings, availability and booking notice use this time zone.
               </p>
+              {savedTimeZone === DEFAULT_TIME_ZONE && !tzReminderDismissed && (
+                <p className="mt-1.5 text-xs text-ink-500">
+                  Is this your business&apos;s time zone? The sample setup uses{" "}
+                  {DEFAULT_TIME_ZONE}. Choose yours so available times and
+                  booking notice are right.{" "}
+                  <button
+                    type="button"
+                    onClick={dismissTzReminder}
+                    className="font-semibold text-ink-900 underline underline-offset-2 hover:text-ink-700"
+                  >
+                    It&apos;s correct
+                  </button>
+                </p>
+              )}
             </div>
           </div>
 

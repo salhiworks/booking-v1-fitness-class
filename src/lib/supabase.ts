@@ -16,6 +16,11 @@ function isValidUrl(value: string | undefined): value is string {
 
 export const isSupabaseConfigured = isValidUrl(rawUrl) && !!rawKey?.trim() && !rawKey.includes("PASTE_YOUR_");
 
+// A fresh Supabase project without the booking tables (Full Setup SQL not run yet).
+export function isMissingTableError(error: { code?: string } | null | undefined): boolean {
+  return error?.code === "PGRST205" || error?.code === "42P01";
+}
+
 if (!isSupabaseConfigured) {
   // eslint-disable-next-line no-console
   console.warn(
