@@ -146,6 +146,7 @@ export default function BusinessHoursPage() {
                       row.is_open ? "bg-lime-400" : "bg-ink-200"
                     }`}
                     aria-pressed={row.is_open}
+                    aria-label={`${dayLabel} open`}
                   >
                     <span
                       className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${

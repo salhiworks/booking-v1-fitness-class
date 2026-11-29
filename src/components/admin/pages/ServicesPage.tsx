@@ -342,6 +342,7 @@ export default function ServicesPage() {
                 form.is_active ? "bg-lime-400" : "bg-ink-200"
               }`}
               aria-pressed={form.is_active}
+              aria-label={`${form.name.trim() || "This class"} visible on public booking page`}
             >
               <span
                 className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${
