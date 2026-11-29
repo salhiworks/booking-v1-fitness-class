@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import {
   Building2,
   Clock,
@@ -224,13 +224,14 @@ export default function BusinessSettingsPage() {
               placeholder="2"
             />
             <div>
-              <label className="label">Time Zone</label>
+              <label className="label" htmlFor="settings-time-zone">Time Zone</label>
               <div className="relative">
                 <Globe
                   size={14}
                   className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-400"
                 />
                 <select
+                  id="settings-time-zone"
                   className="input pl-9"
                   value={form.time_zone}
                   onChange={(e) =>
@@ -275,7 +276,7 @@ export default function BusinessSettingsPage() {
 
         <div className="lg:col-span-3">
           <div className="flex items-center justify-between rounded-2xl border border-ink-100 bg-white px-5 py-4">
-            <p className="text-xs text-ink-500">
+            <p role="status" className="text-xs text-ink-500">
               {savedAt
                 ? `Saved ${savedAt.toLocaleTimeString()}`
                 : "Changes apply to the public site immediately."}
@@ -317,15 +318,17 @@ function Input({
   onChange: (v: string) => void;
   placeholder?: string;
 }) {
+  const id = useId();
   return (
     <div>
-      <label className="label">{label}</label>
+      <label className="label" htmlFor={id}>{label}</label>
       <div className="relative">
         <Icon
           size={14}
           className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-400"
         />
         <input
+          id={id}
           type={type}
           className="input pl-9"
           value={value}

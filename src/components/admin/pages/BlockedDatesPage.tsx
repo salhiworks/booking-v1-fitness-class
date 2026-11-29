@@ -80,13 +80,14 @@ export default function BlockedDatesPage() {
 
           <div className="mt-5 space-y-3">
             <div>
-              <label className="label">Date</label>
+              <label className="label" htmlFor="blocked-date">Date</label>
               <div className="relative">
                 <Calendar
                   size={14}
                   className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-400"
                 />
                 <input
+                  id="blocked-date"
                   type="date"
                   required
                   className="input pl-9"
@@ -96,8 +97,9 @@ export default function BlockedDatesPage() {
               </div>
             </div>
             <div>
-              <label className="label">Reason (optional)</label>
+              <label className="label" htmlFor="blocked-reason">Reason (optional)</label>
               <input
+                id="blocked-reason"
                 className="input"
                 placeholder="Studio closed for renovation"
                 value={reason}

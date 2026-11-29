@@ -274,8 +274,9 @@ export default function ServicesPage() {
       >
         <form id="service-form" onSubmit={handleSave} className="space-y-4">
           <div>
-            <label className="label">Class name</label>
+            <label className="label" htmlFor="service-name">Class name</label>
             <input
+              id="service-name"
               className="input"
               value={form.name}
               onChange={(e) => setForm({ ...form, name: e.target.value })}
@@ -284,8 +285,9 @@ export default function ServicesPage() {
             />
           </div>
           <div>
-            <label className="label">Short description</label>
+            <label className="label" htmlFor="service-description">Short description</label>
             <textarea
+              id="service-description"
               className="input min-h-[110px] resize-none"
               value={form.description}
               onChange={(e) =>
@@ -297,8 +299,9 @@ export default function ServicesPage() {
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="label">Duration (minutes)</label>
+              <label className="label" htmlFor="service-duration">Duration (minutes)</label>
               <input
+                id="service-duration"
                 type="number"
                 min={5}
                 step={5}
@@ -311,8 +314,9 @@ export default function ServicesPage() {
               />
             </div>
             <div>
-              <label className="label">Price</label>
+              <label className="label" htmlFor="service-price">Price</label>
               <input
+                id="service-price"
                 type="number"
                 min={0}
                 step="0.01"
