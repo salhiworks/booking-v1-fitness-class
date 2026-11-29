@@ -532,8 +532,8 @@ function Step2(props: {
           When works for you?
         </h3>
         <p className="mt-1 text-sm text-ink-500">
-          Available slots respect studio hours, blocked dates, and existing
-          bookings.
+          Available slots respect studio hours, blocked dates, and booking
+          notice.
         </p>
 
         <div className="mt-6 rounded-2xl border border-ink-100 bg-white p-4 sm:p-5">
