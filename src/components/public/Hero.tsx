@@ -40,7 +40,7 @@ export default function Hero({ settings }: Props) {
                 <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-lime-400 opacity-75" />
                 <span className="relative inline-flex h-2 w-2 rounded-full bg-lime-300" />
               </span>
-              New term starting · Small group spots open
+              Coach-led classes · Small groups
             </span>
 
             <h1 className="animate-fade-in font-display text-5xl font-bold leading-[1.02] tracking-tight sm:text-6xl lg:text-7xl">
@@ -97,9 +97,9 @@ export default function Hero({ settings }: Props) {
               className="mt-12 grid max-w-xl grid-cols-3 gap-6 border-t border-white/10 pt-8 animate-fade-in"
               style={{ animationDelay: "180ms" }}
             >
-              <Stat label="Coach‑led classes" value="6 / week" icon={Calendar} />
-              <Stat label="Max group size" value="10 clients" icon={Users} />
-              <Stat label="Studio rating" value="4.9 · 320+" icon={Sparkles} />
+              <Stat label="Booking" value="Online" icon={Calendar} />
+              <Stat label="Group size" value="Small" icon={Users} />
+              <Stat label="Every level" value="Welcome" icon={Sparkles} />
             </dl>
           </div>
 
@@ -110,7 +110,7 @@ export default function Hero({ settings }: Props) {
                 src={studioImages.heroSecondary}
                 alt="Coach leading small group training"
                 className="absolute right-0 top-0 h-[330px] w-[300px] rotate-[3deg]"
-                badge={{ label: "Strength · Coach Maya", tone: "lime" }}
+                badge={{ label: "Strength · Coach-led", tone: "lime" }}
               />
               <FloatingCard
                 src={studioImages.heroBadge}
@@ -122,13 +122,13 @@ export default function Hero({ settings }: Props) {
                 <div className="flex items-center justify-between">
                   <div>
                     <p className="text-xs uppercase tracking-wider text-white/60">
-                      Next class
+                      Next step
                     </p>
                     <p className="mt-1 font-display text-lg font-semibold">
-                      HIIT Fitness · 6:30 PM
+                      Pick a class and a time
                     </p>
                   </div>
-                  <span className="chip-dark">3 spots</span>
+                  <span className="chip-dark">Online</span>
                 </div>
                 <div className="mt-3 flex -space-x-2">
                   {[
@@ -144,7 +144,7 @@ export default function Hero({ settings }: Props) {
                     />
                   ))}
                   <span className="grid h-8 min-w-8 place-items-center rounded-full border-2 border-ink-950 bg-lime-300 px-2 text-[11px] font-bold text-ink-950">
-                    +7
+                    You
                   </span>
                 </div>
               </div>

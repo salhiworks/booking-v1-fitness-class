@@ -17,8 +17,8 @@ const PILLARS = [
   },
   {
     icon: Award,
-    title: "Certified coaches",
-    body: "10+ years coaching strength, mobility, and conditioning at every level.",
+    title: "Coach-led classes",
+    body: "Every class is led by a coach who adjusts strength, mobility, and conditioning work to your level.",
   },
 ];
 
@@ -53,17 +53,17 @@ export default function About({ settings }: Props) {
             </div>
             <div className="col-span-2 row-span-3 col-start-5 row-start-4 overflow-hidden rounded-3xl border border-ink-100 bg-ink-950 p-5 text-white shadow-card">
               <p className="text-[11px] uppercase tracking-wider text-white/60">
-                Since 2019
+                How it works
               </p>
               <p className="mt-2 font-display text-3xl font-semibold leading-none">
-                4,200+
+                Book
               </p>
               <p className="mt-1 text-xs text-white/70">
-                classes coached this year
+                your class online
               </p>
               <div className="mt-4 h-px w-full bg-white/10" />
               <p className="mt-3 text-xs leading-relaxed text-white/65">
-                A welcoming home base for clients who train consistently.
+                Arrive a few minutes early and your coach takes it from there.
               </p>
             </div>
             <div className="col-span-3 row-span-2 col-start-1 row-start-5 overflow-hidden rounded-3xl border border-ink-100 shadow-card">
@@ -86,7 +86,7 @@ export default function About({ settings }: Props) {
           <div className="absolute -bottom-6 left-6 hidden items-center gap-3 rounded-full border border-ink-100 bg-white px-4 py-2 shadow-card sm:flex">
             <Sparkles size={14} className="text-lime-600" />
             <span className="text-xs font-semibold text-ink-700">
-              Rated 4.9 / 5 by members
+              Small groups, coach-led classes
             </span>
           </div>
         </div>
